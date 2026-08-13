@@ -11,9 +11,11 @@ class COLORID_UL_palette(UIList):
 
     def draw_item(self, context, layout, data, item, icon, active_data, active_propname, index):
         row = layout.row(align=True)
-        row.prop(item, "display_color", text="", emboss=True)
-        row.prop(item, "export_color", text="", emboss=True)
         row.prop(item, "name", text="", emboss=False)
+        for color_prop in ("display_color", "export_color"):
+            swatch = row.row(align=True)
+            swatch.ui_units_x = 2.0
+            swatch.prop(item, color_prop, text="", emboss=True)
 
 
 class COLORID_PT_main(Panel):
