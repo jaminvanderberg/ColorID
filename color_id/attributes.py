@@ -8,6 +8,10 @@ import bpy
 EXPORT_ATTR_NAME = "ColorID"
 DISPLAY_ATTR_NAME = "DisplayColor"
 
+# Byte color attributes quantize to 1/255 per channel, and the sRGB round trip
+# can amplify that to roughly 0.01 in the float values bmesh reports.
+COLOR_MATCH_TOLERANCE = 0.02
+
 
 def _get_or_create_loop_color_layer(bm: bmesh.types.BMesh, name: str):
     layer = bm.loops.layers.color.get(name)
@@ -70,6 +74,47 @@ def assign_colors_to_selected_faces(
         mesh.color_attributes.active_color = export_attr
 
     return painted
+
+
+def _rgba_matches(value, target) -> bool:
+    return all(
+        abs(value[i] - target[i]) <= COLOR_MATCH_TOLERANCE for i in range(4)
+    )
+
+
+def select_faces_by_export_color(
+    obj: bpy.types.Object,
+    export_color,
+) -> int:
+    """Add faces whose ColorID matches export_color to the selection. Returns match count."""
+    if obj is None or obj.type != "MESH":
+        raise ValueError("Active object must be a mesh")
+    if obj.mode != "EDIT":
+        raise ValueError("Object must be in Edit Mode")
+
+    mesh = obj.data
+    bm = bmesh.from_edit_mesh(mesh)
+
+    export_layer = bm.loops.layers.color.get(EXPORT_ATTR_NAME)
+    if export_layer is None:
+        raise ValueError(
+            f"'{EXPORT_ATTR_NAME}' attribute does not exist yet — assign a color first"
+        )
+
+    target = tuple(float(c) for c in export_color)
+
+    matched = 0
+    for face in bm.faces:
+        if face.hide:
+            continue
+        if all(_rgba_matches(loop[export_layer], target) for loop in face.loops):
+            matched += 1
+            face.select_set(True)
+
+    bm.select_flush_mode()
+    bmesh.update_edit_mesh(mesh, loop_triangles=False, destructive=False)
+
+    return matched
 
 
 def preview_display_in_viewport(context: bpy.types.Context) -> None:

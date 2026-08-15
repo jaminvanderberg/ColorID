@@ -53,7 +53,9 @@ class COLORID_PT_main(Panel):
             split.prop(item, "export_color", text="Export")
 
         layout.separator()
-        layout.operator("color_id.assign_faces", icon="BRUSH_DATA")
+        col = layout.column(align=True)
+        col.operator("color_id.assign_faces", icon="BRUSH_DATA")
+        col.operator("color_id.select_faces", icon="RESTRICT_SELECT_OFF")
 
         layout.separator()
         col = layout.column(align=True)

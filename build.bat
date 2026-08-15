@@ -3,7 +3,7 @@ setlocal
 
 set "ROOT=%~dp0"
 set "SRC=%ROOT%color_id"
-set "OUT=%ROOT%ColorID.zip"
+set "OUT=%ROOT%color_id.zip"
 
 if not exist "%SRC%\__init__.py" (
     echo ERROR: color_id\__init__.py not found.

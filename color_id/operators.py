@@ -120,6 +120,50 @@ class COLORID_OT_assign_faces(Operator):
         return {"FINISHED"}
 
 
+class COLORID_OT_select_faces(Operator):
+    bl_idname = "color_id.select_faces"
+    bl_label = "Select Faces"
+    bl_description = (
+        "Add every face whose ColorID matches the active palette color "
+        "to the current selection"
+    )
+    bl_options = {"REGISTER", "UNDO"}
+
+    @classmethod
+    def poll(cls, context):
+        obj = context.object
+        return (
+            obj is not None
+            and obj.type == "MESH"
+            and context.mode == "EDIT_MESH"
+            and bool(_settings(context).palette)
+        )
+
+    def execute(self, context):
+        item = _active_item(context)
+        if item is None:
+            self.report({"ERROR"}, "No active palette color")
+            return {"CANCELLED"}
+
+        context.tool_settings.mesh_select_mode = (False, False, True)
+
+        try:
+            matched = attributes.select_faces_by_export_color(
+                context.object,
+                item.export_color,
+            )
+        except Exception as exc:
+            self.report({"ERROR"}, str(exc))
+            return {"CANCELLED"}
+
+        if matched == 0:
+            self.report({"WARNING"}, f"No faces assigned to '{item.name}'")
+            return {"FINISHED"}
+
+        self.report({"INFO"}, f"Selected {matched} face(s)")
+        return {"FINISHED"}
+
+
 class COLORID_OT_preview_display(Operator):
     bl_idname = "color_id.preview_display"
     bl_label = "Preview Display Colors"
@@ -169,6 +213,7 @@ CLASSES = (
     COLORID_OT_palette_remove,
     COLORID_OT_palette_select,
     COLORID_OT_assign_faces,
+    COLORID_OT_select_faces,
     COLORID_OT_preview_display,
     COLORID_OT_prepare_export,
 )
