@@ -48,9 +48,3 @@ def next_export_color(existing) -> tuple[float, float, float, float]:
     if best is None:
         best = (1.0, 1.0, 1.0)
     return (best[0], best[1], best[2], 1.0)
-
-
-def default_display_color(index: int) -> tuple[float, float, float, float]:
-    hue = (index * 0.618033988749895) % 1.0
-    r, g, b = colorsys.hsv_to_rgb(hue, 0.55, 0.9)
-    return (r, g, b, 1.0)

@@ -1,34 +1,36 @@
-# ColorID
+# Substance ID Export
 
-Blender add-on for painting per-face Color ID attributes from a palette, with separate **display** and **export** colors.
+Blender add-on that duplicates selected meshes into an export collection with a single material and a **ColorID** attribute derived from each face’s material slot—for Substance Painter’s one-texture-set / Color ID workflow.
 
 ## Install
 
-1. Run `build.bat` to create `ColorID.zip` (or copy `color_id` into your Blender add-ons directory).
-2. In Blender: **Edit → Preferences → Add-ons → Install…** and choose `ColorID.zip`, or enable **ColorID** if you copied the folder.
-3. Enable **ColorID**.
+1. Run `build.bat` to create `color_id.zip` (or copy the `color_id` folder into your Blender add-ons directory).
+2. In Blender: **Edit → Preferences → Add-ons → Install…** and choose the zip, or enable **Substance ID Export** if you copied the folder.
+3. Enable **Substance ID Export**.
 
 Requires **Blender 4.2+**.
 
 ## Usage
 
-1. Open the **3D Viewport** sidebar (`N`) → **ColorID** tab.
-2. **Add** palette colors. Each entry has:
-   - **Display** — friendly color for viewing in Blender
-   - **Export** — spaced ID color written for Substance (auto-picked; editable)
-3. Enter **Edit Mode**, select faces, click **Assign to Faces**.
-4. On first assign, the add-on creates two face-corner color attributes:
-   - `ColorID` — export / Substance source
-   - `DisplayColor` — viewport preview colors
-5. **Preview Display Colors** — Solid shading with Attribute coloring using `DisplayColor`.
-6. **Prepare for Export** — sets the active color attribute back to `ColorID` before export.
+1. Assign materials on your source meshes as usual (one material per ID region).
+2. Select the mesh objects to export.
+3. **Object → Generate Substance Export…** (or search with F3).
+4. In the dialog:
+   - **Collection** — scene-root collection for copies (default `Export`; created if missing)
+   - **Remove Suffix** / **Add Suffix** — rename copies (default add `.Export`)
+   - **Disable Solidify Modifiers** — mutes Solidify on copies (on by default)
+5. Confirm. Existing export copies **in that collection** are replaced. Sources are left untouched.
+6. Export the collection (FBX/USD/etc.) with color attributes enabled. In Painter, use the **`ColorID`** attribute.
+
+## Behavior
+
+- Full object + mesh copies (not linked).
+- **ColorID** is written from each face’s material; material names map to stable ID colors across re-exports in the same `.blend`.
+- One export material per collection (stored on the collection; survives material rename). New materials are set up as **Color Attribute (`ColorID`) → Emission → Material Output** so IDs are visible in Material Preview / Rendered. Point that material at Substance textures later if you want; regenerations keep using it.
+- Modifiers are copied; Solidify can be muted via the dialog option.
+- Name collisions with objects that are not replaceable twins in the target collection fail visibly for that source (no silent `.001`).
 
 ## Substance Painter
 
-- Export your mesh with vertex / color attributes enabled (FBX or USD recommended).
-- In Painter, use the **`ColorID`** color attribute / vertex color layer — **not** `DisplayColor`.
-- Run **Prepare for Export** before exporting so `ColorID` is the active attribute (important for formats that only ship one color set, e.g. some glTF paths).
-
-## Viewport
-
-Solid mode → **Color → Attribute** shows the active color attribute. Use **Preview Display Colors** to view `DisplayColor`, then **Prepare for Export** when you are ready to ship `ColorID`.
+- Prefer a single texture set on the export mesh.
+- Mask with **Color ID** / color selection from the **`ColorID`** attribute.

@@ -1,4 +1,4 @@
-"""Scene-level ColorID palette properties."""
+"""Scene material→ColorID map and per-collection export material."""
 
 from __future__ import annotations
 
@@ -6,25 +6,13 @@ import bpy
 from bpy.props import (
     CollectionProperty,
     FloatVectorProperty,
-    IntProperty,
+    PointerProperty,
     StringProperty,
 )
-from bpy.types import PropertyGroup, Scene
+from bpy.types import Collection, PropertyGroup, Scene
 
 
-class ColorIDPaletteItem(PropertyGroup):
-    name: StringProperty(
-        name="Name",
-        default="Color",
-    )
-    display_color: FloatVectorProperty(
-        name="Display",
-        subtype="COLOR",
-        size=4,
-        min=0.0,
-        max=1.0,
-        default=(0.8, 0.8, 0.8, 1.0),
-    )
+class ColorIDMaterialMapItem(PropertyGroup):
     export_color: FloatVectorProperty(
         name="Export",
         subtype="COLOR",
@@ -36,16 +24,11 @@ class ColorIDPaletteItem(PropertyGroup):
 
 
 class ColorIDSettings(PropertyGroup):
-    palette: CollectionProperty(type=ColorIDPaletteItem)
-    active_index: IntProperty(
-        name="Active Color",
-        default=0,
-        min=0,
-    )
+    material_colors: CollectionProperty(type=ColorIDMaterialMapItem)
 
 
 CLASSES = (
-    ColorIDPaletteItem,
+    ColorIDMaterialMapItem,
     ColorIDSettings,
 )
 
@@ -53,10 +36,15 @@ CLASSES = (
 def register():
     for cls in CLASSES:
         bpy.utils.register_class(cls)
-    Scene.color_id = bpy.props.PointerProperty(type=ColorIDSettings)
+    Scene.color_id = PointerProperty(type=ColorIDSettings)
+    Collection.color_id_material = PointerProperty(
+        name="ColorID Export Material",
+        type=bpy.types.Material,
+    )
 
 
 def unregister():
+    del Collection.color_id_material
     del Scene.color_id
     for cls in reversed(CLASSES):
         bpy.utils.unregister_class(cls)

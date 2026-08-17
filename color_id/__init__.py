@@ -1,26 +1,26 @@
 bl_info = {
-    "name": "ColorID",
+    "name": "Substance ID Export",
     "author": "ColorID",
-    "version": (1, 0, 0),
+    "version": (2, 0, 0),
     "blender": (4, 2, 0),
-    "location": "View3D > Sidebar > ColorID",
-    "description": "Paint face-corner Color ID attributes from a palette with separate display colors",
-    "category": "Paint",
+    "location": "Object > Generate Substance Export",
+    "description": (
+        "Duplicate selected meshes into an export collection with ColorID "
+        "from material slots for Substance Painter"
+    ),
+    "category": "Import-Export",
 }
 
 from . import operators
-from . import panels
 from . import properties
 
 
 def register():
     properties.register()
     operators.register()
-    panels.register()
 
 
 def unregister():
-    panels.unregister()
     operators.unregister()
     properties.unregister()
 
