@@ -1,23 +1,35 @@
-bl_info = {
-    "name": "Addon Reloader",
-    "author": "You",
-    "version": (1, 0, 0),
-    "blender": (4, 2, 0),
-    "location": "Operator Search (F3)",
-    "description": "Hot-reload an add-on without restarting Blender",
-    "category": "Development",
-}
+def _read_addon_prefs(module_name):
+    addon = bpy.context.preferences.addons.get(module_name)
+    if addon is None or addon.preferences is None:
+        return {}
+    prefs = addon.preferences
+    saved = {}
+    for prop in prefs.bl_rna.properties:
+        if prop.identifier == "rna_type" or prop.is_readonly:
+            continue  # skips collections and pointers
+        value = getattr(prefs, prop.identifier)
+        if getattr(prop, "is_array", False):
+            value = tuple(value)
+        saved[prop.identifier] = value
+    return saved
 
-import bpy
-import sys
-from bpy.props import StringProperty
-from bpy.types import Operator
+def _write_addon_prefs(module_name, saved):
+    addon = bpy.context.preferences.addons.get(module_name)
+    if addon is None or addon.preferences is None:
+        return
+    for key, value in saved.items():
+        try:
+            setattr(addon.preferences, key, value)
+        except (AttributeError, TypeError, ValueError):
+            pass  # property removed, renamed, or its enum value no longer exists
 
 
 def reload_addon(module_name: str) -> None:
     module_name = module_name.strip()
     if not module_name:
         raise ValueError("Module name is empty")
+
+    saved_prefs = _read_addon_prefs(module_name)
 
     try:
         bpy.ops.preferences.addon_disable(module=module_name)
@@ -29,41 +41,5 @@ def reload_addon(module_name: str) -> None:
             del sys.modules[name]
 
     bpy.ops.preferences.addon_enable(module=module_name)
+    _write_addon_prefs(module_name, saved_prefs)
     print(f"Reloaded: {module_name}")
-
-
-class ADDON_RELOADER_OT_reload(Operator):
-    bl_idname = "addon_reloader.reload"
-    bl_label = "Reload Add-on"
-    bl_description = "Disable, purge cached modules, and re-enable an add-on"
-    bl_options = {"REGISTER"}
-
-    module_name: StringProperty(
-        name="Module",
-        description="Python module name of the add-on to reload",
-        default="color_id",
-    )
-
-    def invoke(self, context, event):
-        return context.window_manager.invoke_props_dialog(self)
-
-    def execute(self, context):
-        try:
-            reload_addon(self.module_name)
-        except Exception as exc:
-            self.report({"ERROR"}, str(exc))
-            return {"CANCELLED"}
-        self.report({"INFO"}, f"Reloaded {self.module_name}")
-        return {"FINISHED"}
-
-def menu_func(self, context):
-    self.layout.operator(ADDON_RELOADER_OT_reload.bl_idname)
-
-def register():
-    bpy.utils.register_class(ADDON_RELOADER_OT_reload)
-    bpy.types.TOPBAR_MT_file_export.append(menu_func)
-
-
-def unregister():
-    bpy.types.TOPBAR_MT_file_export.remove(menu_func)
-    bpy.utils.unregister_class(ADDON_RELOADER_OT_reload)
